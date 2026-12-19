@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Наш зимний момент ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #191215;
+      --card-bg: rgba(255, 248, 242, 0.07);
+      --card-border: rgba(255, 224, 198, 0.16);
+      --gold: #e6c28b;
+      --gold-soft: rgba(230, 194, 139, 0.2);
+      --cream: #fdf6ef;
+      --text-main: #fdf6ef;
+      --text-muted: #cbb8ac;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Montserrat', sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at top, #3d2229 0%, var(--bg-dark) 55%, #110b0e 100%);
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      padding: 24px 14px 44px;
+    }
+
+    body.loading {
+      overflow: hidden;
+    }
+
+    /* ===== Экран загрузки ===== */
+    #preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, #3b2027 0%, #160f12 65%, #0e090b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.7s ease, visibility 0.7s ease, transform 0.7s ease;
+    }
+
+    #preloader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    .loader-orb {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .loader-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(230, 194, 139, 0.16);
+      border-top-color: var(--gold);
+      border-right-color: rgba(230, 194, 139, 0.65);
+      animation: spin 1.6s cubic-bezier(0.55, 0.25, 0.45, 0.75) infinite;
+    }
+
+    .loader-ring-inner {
+      position: absolute;
+      inset: 12px;
+      border-radius: 50%;
+      border: 1px dashed rgba(253, 246, 239, 0.25);
+      animation: spinReverse 6s linear infinite;
+    }
+
+    .loader-icon {
+      font-size: 32px;
+      animation: pulseGlow 1.8s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(230, 194, 139, 0.65));
+    }
+
+    .loader-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.02em;
+    }
+
+    .loader-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: -12px;
+    }
+
+    .loader-bar {
+      width: min(220px, 70vw);
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 248, 242, 0.12);
+      overflow: hidden;
+    }
+
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #c99a5b 0%, #f4dfb6 55%, #e6c28b 100%);
+      box-shadow: 0 0 12px rgba(230, 194, 139, 0.7);
+      animation: fillBar 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+
+    @keyframes fillBar {
+      0% { width: 0%; }
+      45% { width: 62%; }
+      100% { width: 100%; }
+    }
+
+    /* ===== Основной сайт ===== */
+    #snow-canvas,
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    #snow-canvas { z-index: 0; }
+    #dust-canvas { z-index: 20; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.65s ease 0.15s, transform 0.65s ease 0.15s;
+    }
+
+    .container.ready {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--gold-soft);
+      border: 1px solid rgba(230, 194, 139, 0.35);
+      color: var(--gold);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.1rem, 8vw, 3rem);
+      font-weight: 600;
+      line-height: 1.06;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 22px 0 12px;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .random-btn {
+      background: transparent;
+      border: 1px solid rgba(230, 194, 139, 0.45);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .random-btn:active {
+      transform: scale(0.96);
+      background: var(--gold-soft);
+    }
+
+    .fate-note {
+      display: none;
+      margin: 0 0 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(230, 194, 139, 0.14);
+      border: 1px solid rgba(230, 194, 139, 0.35);
+      color: var(--gold);
+      font-size: 13px;
+      text-align: center;
+      animation: fadeUp 0.4s ease;
+    }
+
+    .fate-note.visible {
+      display: block;
+    }
+
+    .places-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 12px 14px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition:
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        filter 0.45s ease,
+        max-height 0.55s ease,
+        padding 0.45s ease,
+        margin 0.45s ease,
+        border-width 0.3s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      position: relative;
+      max-height: 180px;
+      overflow: hidden;
+    }
+
+    .card:active:not(.crumbling) {
+      transform: scale(0.985);
+    }
+
+    .card.highlight {
+      border-color: rgba(230, 194, 139, 0.85);
+      background: rgba(230, 194, 139, 0.14);
+    }
+
+    .card.selected {
+      background: rgba(230, 194, 139, 0.16);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold), 0 10px 26px rgba(0, 0, 0, 0.32);
+    }
+
+    .card.crumbling {
+      opacity: 0;
+      filter: blur(8px);
+      transform: scale(0.88) translateY(-10px);
+      pointer-events: none;
+    }
+
+    .card.collapsed {
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: -12px;
+      border-width: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .logo-wrap {
+      width: 68px;
+      height: 68px;
+      min-width: 68px;
+      border-radius: 16px;
+      background: var(--cream);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.88) contrast(1.03);
+      transition: filter 0.25s ease, transform 0.25s ease;
+    }
+
+    .logo-wrap.contain img {
+      object-fit: contain;
+      padding: 6px;
+      background: #ffffff;
+    }
+
+    .card.selected .logo-wrap img {
+      filter: saturate(1.08) contrast(1.05);
+      transform: scale(1.04);
+    }
+
+    .card-content {
+      flex: 1;
+      padding-right: 26px;
+    }
+
+    .card-content h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+
+    .card-content p {
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin-bottom: 7px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #f0dfd2;
+    }
+
+    .check-dot {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .card.selected .check-dot {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #191215;
+      font-weight: 700;
+    }
+
+    .restore-btn {
+      display: none;
+      margin: 12px auto 0;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+
+    .restore-btn.visible {
+      display: block;
+    }
+
+    .vibe-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .chip.selected {
+      background: var(--gold);
+      color: #191215;
+      border-color: var(--gold);
+      font-weight: 600;
+    }
+
+    .note-box {
+      width: 100%;
+      min-height: 78px;
+      border-radius: 16px;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 13px 15px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .note-box::placeholder {
+      color: rgba(203, 184, 172, 0.65);
+    }
+
+    .note-box:focus {
+      border-color: var(--gold);
+    }
+
+    .cta-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 16px 22px;
+      border: none;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #edd09f 0%, #d1a263 100%);
+      color: #191215;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(209, 162, 99, 0.28);
+      transition: transform 0.18s ease, opacity 0.2s ease;
+    }
+
+    .cta-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .cta-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      margin-top: 10px;
+      box-shadow: none;
+    }
+
+    /* Анимация кнопки «Скопировать» */
+    .copy-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s ease, background 0.35s ease, box-shadow 0.35s ease, color 0.3s ease;
+    }
+
+    .copy-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, transparent 65%);
+      opacity: 0;
+      transform: scale(0.3);
+      pointer-events: none;
+    }
+
+    .copy-btn.copied {
+      background: linear-gradient(135deg, #b8e0b2 0%, #7ec285 100%);
+      color: #102112;
+      box-shadow: 0 10px 26px rgba(126, 194, 133, 0.35);
+      animation: copyPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .copy-btn.copied::after {
+      animation: copyRipple 0.6s ease-out;
+    }
+
+    @keyframes copyPop {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.95); }
+      70% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes copyRipple {
+      0% { opacity: 0.7; transform: scale(0.2); }
+      100% { opacity: 0; transform: scale(2.2); }
+    }
+
+    .result-card {
+      display: none;
+      text-align: center;
+      background: var(--card-bg);
+      border: 1px solid rgba(230, 194, 139, 0.42);
+      border-radius: 24px;
+      padding: 32px 20px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      animation: fadeUp 0.4s ease;
+    }
+
+    .result-card.visible {
+      display: block;
+    }
+
+    .result-logo {
+      width: 86px;
+      height: 86px;
+      border-radius: 22px;
+      margin: 0 auto 14px;
+      background: #fff;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      border: 2px solid var(--gold);
+    }
+
+    .result-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .result-logo.contain img {
+      object-fit: contain;
+      padding: 8px;
+    }
+
+    .result-card h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+    }
+
+    .summary-box {
+      margin: 18px auto;
+      padding: 15px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid var(--card-border);
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.55;
+      white-space: pre-line;
+    }
+
+    .toast {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--gold);
+      min-height: 18px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="loading">
+  <!-- Экран загрузки -->
+  <div id="preloader" aria-hidden="true">
+    <div class="loader-orb">
+      <div class="loader-ring"></div>
+      <div class="loader-ring-inner"></div>
+      <div class="loader-icon">✨</div>
+    </div>
+    <div class="loader-title">Создаём зимний момент</div>
+    <div class="loader-sub">Готовим варианты для нашего свидания…</div>
+    <div class="loader-bar">
+      <div class="loader-fill"></div>
+    </div>
+  </div>
+
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="dust-canvas"></canvas>
+
+  <main class="container" id="app-container">
+    <section id="planner">
+      <header>
+        <div class="badge">✨ Еще один прекрасный зимний момент</div>
+        <h1>Выбери наше<br>следующее свидание</h1>
+        <p class="subtitle">Сегодня все решения за тобой. Выбирай место по настроению — всё остальное я организую.</p>
+      </header>
+
+      <div class="section-head">
+        <div class="section-title">1. Куда пойдём?</div>
+        <button type="button" id="random-btn" class="random-btn">🎲 Реши за меня</button>
+      </div>
+
+      <div id="fate-note" class="fate-note">Кажется, судьба (и кот) всё решили за тебя 🐈‍⬛✨</div>
+
+      <div class="places-grid" id="places-grid">
+        <div class="card" data-place="Сны Любимого Кота" data-img="love-cats.jpg" data-contain="true" data-color="#6fa09e">
+          <div class="logo-wrap contain">
+            <img src="love-cats.jpg" alt="Сны Любимого Кота">
+          </div>
+          <div class="card-content">
+            <h3>Сны Любимого Кота</h3>
+            <p>Максимально уютная атмосфера, чтобы поболтать обо всём.</p>
+            <div class="tags"><span class="tag">🐈 Уют</span><span class="tag">✨ Вайб</span></div>
+          </div>
+          <div class="check-dot">✓</div>
+        </div>
+
+        <div class="card" data-place="Кофекульт" data-img="coffee-cult.png" data-contain="false" data-color="#f5c02e">
+          <div class="logo-wrap">
+            <img src="coffee-cult.png" alt="Кофекульт">
+          </div>
+          <div class="card-content">
+            <h3>Кофекульт</h3>
+            <p>Вкусный кофе, тёплый свет и неспешный отдых.</p>
+            <div class="tags"><span class="tag">☕ Кофе</span><span class="tag">🍰 Десерты</span></div>
+          </div>
+          <div class="check-dot">✓</div>
+        </div>
+
+        <div class="card" data-place="MyBox" data-img="my-box.jpg" data-contain="false" data-color="#ff7417">
+          <div class="logo-wrap">
+            <img src="my-box.jpg" alt="MyBox">
+          </div>
+          <div class="card-content">
+            <h3>MyBox</h3>
+            <p>Роллы, вок и настроение для лёгкого вкусного вечера.</p>
+            <div class="tags"><span class="tag">🍣 Роллы</span><span class="tag">🥡 Можно с собой</span></div>
+          </div>
+          <div class="check-dot">✓</div>
+        </div>
+
+        <div class="card" data-place="Пепперс пицца" data-img="peppers-pizza.jpg" data-contain="true" data-color="#d63a2f">
+          <div class="logo-wrap contain">
+            <img src="peppers-pizza.jpg" alt="Пепперс пицца">
+          </div>
+          <div class="card-content">
+            <h3>Пепперс пицца</h3>
+            <p>Горячая пицца, сыр и ноль шансов остаться голодными.</p>
+            <div class="tags"><span class="tag">🍕 Пицца</span><span class="tag">🔥 Сытно</span></div>
+          </div>
+          <div class="check-dot">✓</div>
+        </div>
+
+        <div class="card" data-place="Комбо" data-img="combo.jpg" data-contain="true" data-color="#e35622">
+          <div class="logo-wrap contain">
+            <img src="combo.jpg" alt="Комбо">
+          </div>
+          <div class="card-content">
+            <h3>Комбо</h3>
+            <p>Ярко, вкусно и идеально, когда хочется всего и сразу.</p>
+            <div class="tags"><span class="tag">🍔 Комбо</span><span class="tag">🎬 Под фильм</span></div>
+          </div>
+          <div class="check-dot">✓</div>
+        </div>
+      </div>
+
+      <button type="button" id="restore-btn" class="restore-btn">Вернуть все варианты</button>
+
+      <div class="section-head">
+        <div class="section-title">2. Какое настроение?</div>
+      </div>
+      <div class="vibe-row" id="vibe-row">
+        <button type="button" class="chip" data-vibe="Прогуляться после кафе">🚶‍♀️ Прогуляться после кафе</button>
+        <button type="button" class="chip" data-vibe="Посидеть подольше">🕯 Посидеть подольше</button>
+        <button type="button" class="chip" data-vibe="Заказать домой">🏠 Заказать домой</button>
+      </div>
+
+      <div class="section-head">
+        <div class="section-title">3. Пожелание или время</div>
+      </div>
+      <textarea id="note-input" class="note-box" placeholder="Например: хочу в субботу вечером, и обязательно десерт ❤️"></textarea>
+
+      <button id="confirm-btn" class="cta-btn" disabled>Подтвердить мой выбор</button>
+    </section>
+
+    <section id="result" class="result-card">
+      <div class="result-logo" id="result-logo">
+        <img id="result-img" src="" alt="Выбранное место">
+      </div>
+      <h2>Договорились!</h2>
+      <p class="subtitle">Скопируй свой выбор и отправь мне — я всё организую ✨</p>
+      <div id="summary-box" class="summary-box"></div>
+      <button id="copy-btn" class="cta-btn copy-btn">
+        <span class="copy-label">Скопировать текст</span>
+      </button>
+      <button id="back-btn" class="cta-btn btn-secondary">Изменить выбор</button>
+      <div id="toast" class="toast"></div>
+    </section>
+  </main>
+
+  <script>
+    // ===== Экран загрузки =====
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('preloader').classList.add('hidden');
+        document.getElementById('app-container').classList.add('ready');
+        document.body.classList.remove('loading');
+      }, 2000);
+    });
+
+    const TARGET_PLACE = 'Сны Любимого Кота';
+    const state = { place: null, img: '', contain: false, vibe: null };
+
+    const cards = Array.from(document.querySelectorAll('.card'));
+    const chips = document.querySelectorAll('.chip');
+    const confirmBtn = document.getElementById('confirm-btn');
+    const randomBtn = document.getElementById('random-btn');
+    const restoreBtn = document.getElementById('restore-btn');
+    const fateNote = document.getElementById('fate-note');
+    const planner = document.getElementById('planner');
+    const result = document.getElementById('result');
+    const resultLogo = document.getElementById('result-logo');
+    const resultImg = document.getElementById('result-img');
+    const summaryBox = document.getElementById('summary-box');
+    const copyBtn = document.getElementById('copy-btn');
+    const backBtn = document.getElementById('back-btn');
+    const noteInput = document.getElementById('note-input');
+    const toast = document.getElementById('toast');
+
+    function selectCard(card) {
+      cards.forEach(c => c.classList.remove('selected', 'highlight'));
+      card.classList.add('selected');
+      state.place = card.dataset.place;
+      state.img = card.dataset.img;
+      state.contain = card.dataset.contain === 'true';
+      confirmBtn.disabled = false;
+    }
+
+    cards.forEach(card => card.addEventListener('click', () => {
+      if (!card.classList.contains('crumbling') && !card.classList.contains('collapsed')) {
+        selectCard(card);
+      }
+    }));
+
+    // ===== Частицы для эффекта рассыпания =====
+    const dustCanvas = document.getElementById('dust-canvas');
+    const dCtx = dustCanvas.getContext('2d');
+    let dustParticles = [];
+    let dustRunning = false;
+
+    function resizeDust() {
+      dustCanvas.width = window.innerWidth;
+      dustCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeDust);
+    resizeDust();
+
+    function spawnCardDust(card) {
+      const rect = card.getBoundingClientRect();
+      const accent = card.dataset.color || '#e6c28b';
+      const palette = ['#fdf6ef', '#e6c28b', accent, 'rgba(255,248,242,0.75)'];
+      const count = 95;
+
+      for (let i = 0; i < count; i++) {
+        const x = rect.left + Math.random() * rect.width;
+        const y = rect.top + Math.random() * rect.height;
+        dustParticles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.35) * 3.8 + 0.6,
+          vy: (Math.random() - 0.7) * 3.2 - 0.8,
+          r: Math.random() * 3.2 + 1.1,
+          life: 1,
+          decay: Math.random() * 0.018 + 0.011,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      }
+
+      if (!dustRunning) {
+        dustRunning = true;
+        requestAnimationFrame(animateDust);
+      }
+    }
+
+    function animateDust() {
+      dCtx.clearRect(0, 0, dustCanvas.width, dustCanvas.height);
+      dustParticles = dustParticles.filter(p => p.life > 0);
+
+      for (const p of dustParticles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.04;
+        p.life -= p.decay;
+
+        dCtx.globalAlpha = Math.max(0, p.life);
+        dCtx.fillStyle = p.color;
+        dCtx.beginPath();
+        dCtx.arc(p.x, p.y, p.r * (0.4 + p.life * 0.6), 0, Math.PI * 2);
+        dCtx.fill();
+      }
+      dCtx.globalAlpha = 1;
+
+      if (dustParticles.length > 0) {
+        requestAnimationFrame(animateDust);
+      } else {
+        dustRunning = false;
+      }
+    }
+
+    // ===== Кнопка «Реши за меня» =====
+    let running = false;
+    randomBtn.addEventListener('click', () => {
+      if (running) return;
+      running = true;
+      randomBtn.disabled = true;
+
+      const others = cards.filter(c => c.dataset.place !== TARGET_PLACE);
+      const targetCard = cards.find(c => c.dataset.place === TARGET_PLACE);
+
+      let idx = 0;
+      let spins = 6;
+      const sweep = () => {
+        cards.forEach(c => c.classList.remove('highlight'));
+        cards[idx % cards.length].classList.add('highlight');
+        idx++;
+        spins--;
+        if (spins > 0) {
+          setTimeout(sweep, 110);
+        } else {
+          cards.forEach(c => c.classList.remove('highlight'));
+          crumbleOthers();
+        }
+      };
+
+      const crumbleOthers = () => {
+        others.forEach((card, i) => {
+          setTimeout(() => {
+            spawnCardDust(card);
+            card.classList.add('crumbling');
+            setTimeout(() => card.classList.add('collapsed'), 420);
+          }, i * 160);
+        });
+
+        setTimeout(() => {
+          selectCard(targetCard);
+          fateNote.classList.add('visible');
+          restoreBtn.classList.add('visible');
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          running = false;
+        }, others.length * 160 + 260);
+      };
+
+      sweep();
+    });
+
+    restoreBtn.addEventListener('click', () => {
+      cards.forEach(card => {
+        card.classList.remove('crumbling', 'collapsed', 'highlight');
+      });
+      fateNote.classList.remove('visible');
+      restoreBtn.classList.remove('visible');
+      randomBtn.disabled = false;
+    });
+
+    // ===== Чипы настроения =====
+    chips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const active = chip.classList.contains('selected');
+        chips.forEach(c => c.classList.remove('selected'));
+        if (!active) {
+          chip.classList.add('selected');
+          state.vibe = chip.dataset.vibe;
+        } else {
+          state.vibe = null;
+        }
+      });
+    });
+
+    function buildMessage() {
+      const lines = [
+        'Мой выбор для нашего зимнего момента ✨',
+        `📍 Место: ${state.place}`
+      ];
+      if (state.vibe) lines.push(`💫 Настроение: ${state.vibe}`);
+      const note = noteInput.value.trim();
+      if (note) lines.push(`📝 Пожелание: ${note}`);
+      return lines.join('\n');
+    }
+
+    confirmBtn.addEventListener('click', () => {
+      const msg = buildMessage();
+      summaryBox.textContent = msg;
+      resultImg.src = state.img;
+      resultLogo.classList.toggle('contain', state.contain);
+      planner.style.display = 'none';
+      result.classList.add('visible');
+      toast.textContent = '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    backBtn.addEventListener('click', () => {
+      result.classList.remove('visible');
+      planner.style.display = 'block';
+    });
+
+    let copyTimer = null;
+    copyBtn.addEventListener('click', async () => {
+      const label = copyBtn.querySelector('.copy-label');
+      try {
+        await navigator.clipboard.writeText(buildMessage());
+        copyBtn.classList.remove('copied');
+        void copyBtn.offsetWidth;
+        copyBtn.classList.add('copied');
+        label.textContent = '✓ Скопировано!';
+        toast.textContent = 'Теперь просто отправь сообщение мне ❤️';
+
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.classList.remove('copied');
+          label.textContent = 'Скопировать текст';
+        }, 2200);
+      } catch {
+        toast.textContent = 'Выдели текст выше вручную, чтобы скопировать.';
+      }
+    });
+
+    // ===== Снегопад =====
+    const snowCanvas = document.getElementById('snow-canvas');
+    const sCtx = snowCanvas.getContext('2d');
+    let width, height, flakes;
+
+    function initSnow() {
+      width = snowCanvas.width = window.innerWidth;
+      height = snowCanvas.height = window.innerHeight;
+      const count = Math.min(50, Math.floor(width / 16));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2 + 0.8,
+        speed: Math.random() * 0.65 + 0.2,
+        drift: Math.random() * 0.45 - 0.225,
+        alpha: Math.random() * 0.45 + 0.2
+      }));
+    }
+
+    function drawSnow() {
+      sCtx.clearRect(0, 0, width, height);
+      for (const f of flakes) {
+        sCtx.beginPath();
+        sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        sCtx.fillStyle = `rgba(255, 246, 236, ${f.alpha})`;
+        sCtx.fill();
+        f.y += f.speed;
+        f.x += f.drift;
+        if (f.y > height + 5) { f.y = -5; f.x = Math.random() * width; }
+        if (f.x > width + 5) f.x = -5;
+        if (f.x < -5) f.x = width + 5;
+      }
+      requestAnimationFrame(drawSnow);
+    }
+
+    window.addEventListener('resize', initSnow);
+    initSnow();
+    drawSnow();
+  </script>
+</body>
+</html>
